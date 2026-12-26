@@ -1333,6 +1333,14 @@ function range(test, top) {
   for (let x = 0; x <= top + .001; x += .1) { const p = test(x); if (p >= .36 && p <= .6401) { lo ??= x; hi = x; } }
   return { lo, hi };
 }
+/* what's in one glass: strength, units, sugar */
+function eachDrink(m) {
+  const glass = (filled() ? m.vol / state.drinks : state.size) / m.vol, units = num(m.eth * glass / 10), parts = [];
+  if (m.abv >= .05) parts.push(`${units} unit${units === "1" ? "" : "s"}`);
+  parts.push(`${num(m.sugar * glass, 0)} g of sugar`);
+  if (m.allulose) parts.push(`${num(m.allulose * glass, 0)} g of allulose`);
+  return `Each drink is ${num(m.abv)}% alcohol, with ${parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts.at(-1) : parts[0]}.`;
+}
 function paintNumbers(a, mc) {
   const m = a.m, drink = m.vol > 0;
   const wet = (sweet, abv) => 100 - abv - .62 * sweet;
@@ -1349,10 +1357,9 @@ function paintNumbers(a, mc) {
   $("sugarNote").textContent = tie(!drink ? "The shaded part is the range that slushes well." : swap ? `That’s ${helpers.join(" and ")} per 100 ml, counted by how well each one stops ice forming.`
     : s.hi == null ? "There’s too much alcohol to leave room for the 5 g of sugar Ninja asks for." : `Shaded: what works with ${m.abv >= .1 ? `this much alcohol` : "no alcohol"}, ${num(s.lo)} to ${num(s.hi)} g. The dashed line is Ninja’s 5 g minimum.`);
   $("alcoholNote").textContent = !drink ? `This machine takes up to ${mc.abv}%.` : b.hi == null ? "There’s too much sugar in the mix to add alcohol." : `With this much sugar it slushes well up to about ${num(b.hi)}%. The machine’s limit is ${mc.abv}%.`;
-  const glass = !m.vol ? 0 : (filled() ? m.vol / state.drinks : state.size) / m.vol;
   const lines = drink ? [
     `Starts to freeze at about ${m.d < .05 ? "0" : "−" + num(m.d)} °C.`,
-    `Each drink has ${num(m.sugar * glass, 0)} g of sugar` + (m.allulose ? `, ${num(m.allulose * glass, 0)} g of allulose` : "") + (m.abv >= .05 ? ` and ${num(m.eth * glass / 10)} units of alcohol.` : " and no alcohol.")
+    eachDrink(m)
   ] : [];
   $("facts").replaceChildren(...lines.map(t => el("p", {}, t)));
 }
@@ -1502,7 +1509,7 @@ $("share").onclick = async () => {
 $("copy").onclick = async () => {
   if (!state.items.length) return toast("Add something to the mix first");
   const a = advise(state.items, MACHINES[state.machine], state);
-  const text = [`${state.name || "Slushie"} (${filled() ? `${state.drinks} drink${state.drinks === 1 ? "" : "s"}, ` : ""}${ml(a.m.vol)})`, ...state.items.map(i => `${num(i.amt / UNITS[i.u].x, 2)} ${UNITS[i.u].t} ${i.n}`), "", (a.state === "right" ? a.lead.join("") + " " : "") + `${figures(a.m)}.`].join("\n");
+  const text = [`${state.name || "Slushie"} (${filled() ? `${state.drinks} drink${state.drinks === 1 ? "" : "s"}, ` : ""}${ml(a.m.vol)})`, ...state.items.map(i => `${num(i.amt / UNITS[i.u].x, 2)} ${UNITS[i.u].t} ${i.n}`), "", eachDrink(a.m), (a.state === "right" ? a.lead.join("") + " " : "") + `The mix has ${num(a.m.sweet)} g ${a.m.sweet > a.m.real + .3 ? "counted as sugar" : "of sugar"} per 100 ml.`].join("\n");
   if (!await copy(text, "Recipe copied")) showLink(text.replace(/\n+/g, ", "));
 };
 const watch = new IntersectionObserver(([e]) => $("bar").classList.toggle("up", !e.isIntersecting), { rootMargin: "-90px 0px 0px 0px" });
