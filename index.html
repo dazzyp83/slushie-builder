@@ -109,6 +109,21 @@ h1 { font-size: 1.5rem; line-height: 1.1; font-weight: 800; }
 .advice .tip { color: var(--soft); font-size: 1rem; line-height: 1.4; }
 .advice.glo .tip { color: inherit; }
 
+/* ---------- how many drinks ---------- */
+.serve { padding: 2px 0 18px; }
+.serve > label { display: block; font-weight: 600; margin-bottom: 6px; }
+.serverow { display: flex; flex-wrap: wrap; gap: 10px; }
+.serve .amt > * { height: 48px; }
+.serve .amt { height: 48px; }
+.serve .amt button { width: 46px; }
+.serve .amt input { width: 52px; text-align: center; padding: 0; font-size: 1.25rem; font-weight: 800; border-right: 2px solid var(--rime); }
+.box.pick { position: relative; height: 48px; padding: 0; }
+.pick select { appearance: none; border: 0; background: none; width: 162px; height: 100%; padding: 0 34px 0 12px; font-weight: 600; border-radius: 8px; cursor: pointer; }
+.pick select option { color: #2b1138; background: #fff; }
+.pick svg { position: absolute; right: 12px; width: 15px; height: 15px; stroke-width: 3.2; pointer-events: none; }
+.serve p { margin-top: 8px; font-size: .9375rem; }
+.serve .link { padding: 4px 0; font-size: inherit; color: var(--ink); }
+
 /* ---------- ingredient rows ---------- */
 .row { display: grid; grid-template: "chip who who bin" auto "chip vals amt amt" auto "chip match match match" auto / 7px minmax(0, 1fr) auto 30px; column-gap: 12px; border-top: 2px solid var(--rime); padding: 12px 0; align-items: center; }
 .rows .row:last-child { border-bottom: 2px solid var(--rime); }
@@ -304,7 +319,7 @@ legend { padding: 0; font-weight: 600; font-size: .9375rem; margin-bottom: 6px; 
     <dl class="plinth" aria-hidden="true">
       <div><dt id="pSugarWhat"></dt><dd id="pSugar"></dd></div>
       <div><dt>alcohol</dt><dd id="pAlcohol"></dd></div>
-      <div><dt>in the tank</dt><dd id="pVol"></dd></div>
+      <div><dt id="pVolWhat"></dt><dd id="pVol"></dd></div>
     </dl>
   </header>
 
@@ -315,6 +330,18 @@ legend { padding: 0; font-weight: 600; font-size: .9375rem; margin-bottom: 6px; 
 
     <section class="mix">
       <div class="top"><h2>In the mix</h2><button type="button" class="link" id="clear">Clear</button></div>
+      <div class="serve" role="group" aria-labelledby="serveLabel">
+        <label id="serveLabel" for="drinks">How many drinks?</label>
+        <div class="serverow">
+          <div class="amt">
+            <button type="button" id="fewer" aria-label="One drink fewer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <input type="number" inputmode="numeric" id="drinks" min="1" max="60" step="1">
+            <button type="button" id="another" aria-label="One more drink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+          <span class="box pick"><select id="drinkSize" aria-label="Drink size"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span>
+        </div>
+        <p class="quiet" id="serveNote"></p>
+      </div>
       <p class="blank" id="blank" hidden>Nothing in here yet. Add your first drink, or start from one of the ideas further down.</p>
       <ul class="rows" id="rows"></ul>
       <button type="button" class="btn main addrow" data-add><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add an ingredient</button>
@@ -457,21 +484,22 @@ legend { padding: 0; font-weight: 600; font-size: .9375rem; margin-bottom: 6px; 
      sugar    grams of sugar per 100 ml (or per 100 g if g:1)
      alcohol  % ABV
    Extras you might want to change:
-     a   amount added when you pick it      x   extra words for search
+     a   amount to add for five drinks      x   extra words for search
      al  grams of allulose per 100          er  grams of erythritol per 100
      g:1 weighed in grams, not ml           c   colour of the finished slush, q how strongly it tints
      P:1 a brand or place name, so it keeps its capital letter
    (k, w, m, na fine-tune the freezing sums: sugar type, fat and protein,
     milkiness, salt.)
 ------------------------------------------------------------------- */
+/* The number after each heading is the usual amount for five drinks. "fill" tops up whatever room is left. */
 const LIBRARY = [
-  ["Water, tea and coffee", 500, [
+  ["Water, tea and coffee", "fill", [
     ["Water", 0, 0],
     ["Sparkling or soda water", 0, 0, {x:"fizzy"}],
     ["Black coffee or espresso", 0, 0, {c:"#5a2f16", q:2.2, a:250, x:"americano cold brew"}],
     ["Black tea, no sugar", 0, 0, {c:"#b9601c", q:1.1}]
   ]],
-  ["Fizzy drinks", 500, [
+  ["Fizzy drinks", "fill", [
     ["Coca-Cola, full sugar", 10.6, 0, {P:1, c:"#5b2411", q:1.1, x:"coke cola classic"}],
     ["Pepsi, UK recipe", 4.5, 0, {P:1, c:"#5b2411", q:1.1, x:"cola"}],
     ["Diet or zero cola", 0, 0, {c:"#5b2411", q:1.1, x:"coke pepsi max sugar free"}],
@@ -494,14 +522,14 @@ const LIBRARY = [
     ["Ribena, ready to drink", 4.5, 0, {P:1, c:"#8c1450", x:"blackcurrant"}],
     ["Lucozade Energy", 4.5, 0, {P:1, c:"#ff8a24"}],
     ["Lucozade Sport", 3.6, 0, {P:1, c:"#ffb04a", x:"sports drink"}],
-    ["Red Bull", 11, 0, {P:1, c:"#f3c437", a:250, x:"energy drink"}],
+    ["Red Bull", 11, 0, {P:1, c:"#f3c437", x:"energy drink"}],
     ["Monster Energy, original", 11, 0, {P:1, c:"#dfd040", x:"energy drink"}],
     ["Sugar-free energy drink", 0, 0, {c:"#edd76f", x:"red bull monster ultra"}],
     ["Iced tea, bottled", 4.5, 0, {c:"#d67a22", x:"lipton peach lemon"}],
     ["Kombucha", 2.5, 0, {c:"#e3a448"}],
     ["Coconut water", 4, 0, {c:"#e9f0ec", m:.15}]
   ]],
-  ["Juice and fruit", 500, [
+  ["Juice and fruit", "fill", [
     ["Orange juice", 8.5, 0, {c:"#ffa31a", q:1.15, m:.08, k:1.45, x:"oj blood orange"}],
     ["Apple juice", 10.4, 0, {c:"#f6c23f", q:1.15, k:1.75}],
     ["Pineapple juice", 10.5, 0, {c:"#ffdb3d", q:1.15, m:.08, k:1.45}],
@@ -523,7 +551,7 @@ const LIBRARY = [
     ["Mango purée", 14, 0, {c:"#ffa00f", q:2.2, m:.1, k:1.3, a:200, x:"puree"}],
     ["Fruit smoothie", 10.5, 0, {c:"#d93a5c", q:1.1, m:.12, k:1.7, x:"innocent berry"}]
   ]],
-  ["Squash and syrups", 100, [
+  ["Squash and syrups", 125, [
     ["No-added-sugar squash, undiluted", .7, 0, {c:"#ff9518", q:5, x:"robinsons cordial"}],
     ["Full-sugar squash, undiluted", 23, 0, {c:"#8c1450", q:5, x:"ribena vimto blackcurrant cordial"}],
     ["Lime cordial, undiluted", 24, 0, {c:"#b8e03c", q:5, x:"roses"}],
@@ -554,10 +582,10 @@ const LIBRARY = [
     ["Allulose, granulated or powder", 0, 0, {g:1, al:100, x:"sugar free sweetener keto"}],
     ["Allulose syrup, liquid", 0, 0, {al:95, x:"sugar free sweetener keto"}],
     ["Erythritol", 0, 0, {g:1, er:100, a:20, x:"sugar free sweetener keto truvia monk fruit blend"}],
-    ["Stevia, sucralose or other sweetener", 0, 0, {g:1, a:2, x:"sugar free splenda canderel aspartame monk fruit"}],
+    ["Stevia, sucralose or other sweetener", 0, 0, {g:1, a:3, x:"sugar free splenda canderel aspartame monk fruit"}],
     ["Salt", 0, 0, {g:1, na:100, a:1}]
   ]],
-  ["Milk and coffee drinks", 500, [
+  ["Milk and coffee drinks", "fill", [
     ["Whole milk", 4.7, 0, {m:1, w:7, k:1.9}],
     ["Semi-skimmed milk", 4.8, 0, {m:1, w:5, k:1.9}],
     ["Oat milk", 3.5, 0, {c:"#eedcbb", m:1, w:4, k:1.2, x:"plant dairy free vegan"}],
@@ -567,7 +595,7 @@ const LIBRARY = [
     ["Chocolate milk", 9.5, 0, {c:"#8f5a37", m:.5, w:7}],
     ["Iced latte, ready-made", 8.5, 0, {c:"#bb8b5c", m:.5, w:4, x:"coffee costa starbucks"}]
   ]],
-  ["Spirits", 100, [
+  ["Spirits", 125, [
     ["Vodka", 0, 37.5, {x:"smirnoff absolut"}],
     ["Gin", 0, 40, {x:"gordons tanqueray bombay"}],
     ["Pink or fruit gin", 3, 37.5, {c:"#ff7d9b", q:3, x:"gordons whitley neill rhubarb"}],
@@ -581,7 +609,7 @@ const LIBRARY = [
     ["Honey whiskey", 13, 35, {c:"#dc8c26", q:3, x:"jack daniels jim beam"}],
     ["Cinnamon whisky", 24, 33, {c:"#d9701f", q:3, x:"fireball"}]
   ]],
-  ["Liqueurs", 100, [
+  ["Liqueurs", 125, [
     ["Triple sec", 28, 35, {x:"orange de kuyper bols"}],
     ["Cointreau", 23.4, 40, {P:1, x:"triple sec orange"}],
     ["Blue curaçao", 31, 21, {c:"#0c70e6", q:5, x:"curacao orange bols"}],
@@ -615,7 +643,7 @@ const LIBRARY = [
     ["Drambuie", 35, 40, {P:1, c:"#e6b045", q:3}],
     ["Pimm's No. 1", 4.7, 25, {P:1, c:"#b14a1c", q:4, a:250, x:"pimms"}]
   ]],
-  ["Wine and fortified wine", 500, [
+  ["Wine and fortified wine", 625, [
     ["Prosecco", 1.2, 11, {c:"#f5e9ae", x:"sparkling wine fizz"}],
     ["Champagne", .8, 12, {P:1, c:"#f3e5a4", x:"sparkling wine fizz"}],
     ["Cava", .8, 11.5, {c:"#f3e5a4", x:"sparkling wine fizz"}],
@@ -624,12 +652,12 @@ const LIBRARY = [
     ["Rosé wine, sweet", 3, 10, {c:"#ff8088", q:1.3, x:"rose blush zinfandel frose"}],
     ["White wine", .3, 12.5, {c:"#f2e38e"}],
     ["Red wine", .3, 13.5, {c:"#7d1238", q:1.3, x:"sangria"}],
-    ["Sweet vermouth", 14.5, 15, {c:"#a03a22", q:3, a:100, x:"martini rosso bianco"}],
-    ["Dry vermouth", 2.8, 17.5, {c:"#f2eab0", a:100, x:"martini"}],
-    ["Port", 10, 20, {c:"#7a1030", q:3, a:100}],
-    ["Cream sherry", 13, 17.5, {c:"#a5601f", q:3, a:100}]
+    ["Sweet vermouth", 14.5, 15, {c:"#a03a22", q:3, a:250, x:"martini rosso bianco"}],
+    ["Dry vermouth", 2.8, 17.5, {c:"#f2eab0", a:250, x:"martini"}],
+    ["Port", 10, 20, {c:"#7a1030", q:3, a:250}],
+    ["Cream sherry", 13, 17.5, {c:"#a5601f", q:3, a:250}]
   ]],
-  ["Beer, cider and cans", 500, [
+  ["Beer, cider and cans", "fill", [
     ["Lager", .3, 4.5, {c:"#f4bf39", q:1.1, x:"beer"}],
     ["Ale or IPA", .5, 5, {c:"#d58a2a", q:1.1, x:"beer pale"}],
     ["Stout", .5, 4.2, {c:"#35190d", q:1.1, x:"beer guinness"}],
@@ -720,9 +748,10 @@ const UNITS = {
   can: { x: 330, t: "cans (330 ml)" }, pint: { x: 568, t: "pints" }, floz: { x: 29.57, t: "US fl oz" }, cup: { x: 236.6, t: "US cups" },
   g: { x: 1, t: "g", g: 1 }, gtsp: { x: 4, t: "tsp", g: 1 }, gtbsp: { x: 12.5, t: "tbsp", g: 1 }, gcup: { x: 200, t: "US cups", g: 1 }
 };
+const DRINKS = [[200, "Small"], [260, "Average"], [350, "Large"], [568, "Pint"]];   /* 260 ml is what Ninja counts as one serving */
 const PANTRY = {};
-for (const [cat, amt, list] of LIBRARY) for (const [n, s, v, o] of list) PANTRY[n] = { a: amt, ...(o || {}), n, s, v, cat };
-const pick = (n, amt) => { const { a, x, ...i } = PANTRY[n]; return { ...i, amt: amt ?? a, u: i.g ? "g" : "ml" }; };
+for (const [cat, amt, list] of LIBRARY) for (const [n, s, v, o] of list) PANTRY[n] = { a: amt, ...(o || {}), n, s, v, cat };   /* a is an amount, or "fill" */
+const pick = (n, amt) => { const { a, x, ...i } = PANTRY[n]; return { ...i, amt: amt ?? (a > 0 ? a : 500), u: i.g ? "g" : "ml" }; };
 /* ------------------------------------------------------------------
    WHAT TO SAY AND WHAT TO CHANGE
 ------------------------------------------------------------------- */
@@ -740,20 +769,23 @@ const placeOf = (items, mc) => { const m = measure(items); return m.vol ? place(
 const plain = i => { const n = i.n.split(",")[0]; return i.P ? n : n[0].toLowerCase() + n.slice(1); };
 const same = (a, b) => a.n === b.n && a.s === b.s && a.v === b.v && !a.g === !b.g;
 
+/* x is the exact amount behind a rounded one, so scaling up and down again never drifts */
+const setTo = (i, amt) => ({ ...i, amt, x: undefined });
+const tidy = (a, g) => a >= 60 && !g ? Math.round(a / 5) * 5 : a >= 5 ? Math.round(a) : Math.round(a * 10) / 10;
 function withMore(items, ing, amt) {
   const hit = items.find(i => same(i, ing));
-  if (hit) return items.map(i => i === hit ? { ...i, amt: i.amt + amt } : i);
+  if (hit) return items.map(i => i === hit ? setTo(i, i.amt + amt) : i);
   return [...items, { ...ing, amt }];
 }
-function scaled(items, target) {
-  const vol = measure(items).vol;
-  if (!vol) return items;
-  const f = target / vol;
+function scaleBy(items, f) {
   return items.map(i => {
-    const a = i.amt * f;
-    return { ...i, u: (UNITS[i.u] && UNITS[i.u].x !== 1) ? (i.g ? "g" : "ml") : i.u,
-             amt: a >= 60 && !i.g ? Math.round(a / 5) * 5 : a >= 5 ? Math.round(a) : Math.round(a * 10) / 10 };
+    const x = (i.x ?? i.amt) * f;
+    return { ...i, x, amt: tidy(x, i.g), u: UNITS[i.u] && UNITS[i.u].x !== 1 ? (i.g ? "g" : "ml") : i.u };
   });
+}
+function scaled(items, target) {
+  const vol = measure(items.map(i => ({ ...i, amt: i.x ?? i.amt }))).vol;
+  return vol ? scaleBy(items, target / vol) : items;
 }
 
 function presetFor(m, mc) {
@@ -763,7 +795,7 @@ function presetFor(m, mc) {
   return "Slush";
 }
 
-function advise(items, mc) {
+function advise(items, mc, serve) {             /* serve: { drinks, size }, if the page knows how many are wanted */
   const m = measure(items), { state, p } = judge(m, mc);
   const out = { m, state, p, fixes: [], tip: "", text: "" };
   if (state === "empty") {
@@ -834,9 +866,9 @@ function advise(items, mc) {
     const load = i => i.g ? i.amt * ((i.s || 0) + (i.al || 0) * 1.9) / 100 : booze ? i.amt * i.v : i.amt * (i.s + (i.al || 0) * 1.9) / 100;
     const big = [...items].sort((a, b) => load(b) - load(a))[0];
     if (big && load(big) > 0) {
-      const cut = firstThat(a => ok(items.map(i => i === big ? { ...i, amt: big.amt - a } : i).filter(i => i.amt > 0)), big.amt * .92);
+      const cut = firstThat(a => ok(items.map(i => i === big ? setTo(i, big.amt - a) : i).filter(i => i.amt > 0)), big.amt * .92);
       const left = cut && Math.floor((big.amt - cut) / 5) * 5;
-      if (left >= 10) out.fixes.push({ label: `Cut the ${plain(big)} to ${left} ${big.g ? "g" : "ml"}`, next: items.map(i => i === big ? { ...i, amt: left, u: big.g ? "g" : "ml" } : i) });
+      if (left >= 10) out.fixes.push({ label: `Cut the ${plain(big)} to ${left} ${big.g ? "g" : "ml"}`, next: items.map(i => i === big ? { ...setTo(i, left), u: big.g ? "g" : "ml" } : i) });
     }
   }
 
@@ -847,7 +879,8 @@ function advise(items, mc) {
   } else if (m.vol < mc.min * .998) {
     out.under = mc.min - m.vol;
     out.text = `The machine needs at least ${ml(mc.min)}, and this is ${ml(m.vol)}. ` + out.text;
-    out.fixes.push({ label: "Scale it up to 1 litre", next: scaled(items, 1000) });
+    const n = serve ? Math.max(serve.drinks, Math.ceil(mc.min / serve.size)) : 0;
+    out.fixes.push(n ? { label: `Scale it up to ${n} drink${n === 1 ? "" : "s"}`, next: scaled(items, n * serve.size) } : { label: "Scale it up to 1 litre", next: scaled(items, 1000) });
   }
   out.fixes = out.fixes.slice(0, 3);
 
@@ -1047,27 +1080,28 @@ function cup(colour) {
 /* colour of the finished slush: ice crystals lighten it */
 const slushColour = items => css(mixTo(colourOf(items), [255, 255, 255], .2));
 
-/* ---------- ideas to start from: edit or add your own ---------- */
+/* ---------- ideas to start from: edit or add your own. Each one makes five average drinks (1,300 ml) ---------- */
 const IDEAS = [
-  ["Strawberry daiquiri slush", { "White rum": 200, "Strawberry syrup": 140, "Lime juice": 120, "Water": 900 }],
-  ["Blue raspberry slush", { "Water": 1200, "Blue raspberry syrup": 200, "Lemon juice": 30 }],
-  ["Sugar-free cola slush", { "Diet or zero cola": 1400, "Allulose, granulated or powder": 90, "Lemon juice": 40 }],
-  ["Frozen margarita", { "Tequila": 160, "Triple sec": 80, "Lime juice": 140, "Sugar syrup, 1 part sugar to 1 water": 140, "Water": 880 }],
-  ["Orchard cooler", { "Apple juice": 900, "Sparkling or soda water": 400, "Elderflower cordial, Belvoir": 80 }],
-  ["Piña colada slush", { "White rum": 150, "Coconut rum liqueur": 100, "Pineapple juice": 800, "Coconut milk, tinned": 150, "Sugar, caster or granulated": 30 }],
-  ["Iced coffee frappé", { "Whole milk": 700, "Black coffee or espresso": 350, "Sugar, caster or granulated": 100 }],
-  ["Aperol spritz slush", { "Aperol": 250, "Prosecco": 400, "Orange juice": 300, "Sparkling or soda water": 150 }]
+  ["Strawberry daiquiri slush", { "White rum": 175, "Strawberry syrup": 125, "Lime juice": 100, "Water": 900 }],
+  ["Blue raspberry slush", { "Water": 1100, "Blue raspberry syrup": 175, "Lemon juice": 25 }],
+  ["Sugar-free cola slush", { "Diet or zero cola": 1200, "Allulose, granulated or powder": 80, "Lemon juice": 50 }],
+  ["Frozen margarita", { "Tequila": 150, "Triple sec": 75, "Lime juice": 125, "Sugar syrup, 1 part sugar to 1 water": 125, "Water": 825 }],
+  ["Orchard cooler", { "Apple juice": 850, "Sparkling or soda water": 375, "Elderflower cordial, Belvoir": 75 }],
+  ["Piña colada slush", { "White rum": 125, "Coconut rum liqueur": 100, "Pineapple juice": 750, "Coconut milk, tinned": 150, "Water": 160, "Sugar, caster or granulated": 25 }],
+  ["Iced coffee frappé", { "Whole milk": 825, "Black coffee or espresso": 400, "Sugar, caster or granulated": 120 }],
+  ["Aperol spritz slush", { "Aperol": 250, "Prosecco": 450, "Orange juice": 350, "Sparkling or soda water": 250 }]
 ];
 const fromIdea = parts => Object.entries(parts).map(([n, a]) => pick(n, a));
 
 /* ---------- what the page remembers ---------- */
 const KEY = "slushie-builder";
-let state = { v: 2, machine: "smart", name: "", items: [], own: [], saved: [] };
-let canSave = true;
-try { const old = JSON.parse(localStorage.getItem(KEY)); if (old && Array.isArray(old.items)) state = { ...state, ...old, v: 2, machine: old.v ? old.machine : "smart", first: false }; else state.first = true; }
+let state = { v: 2, machine: "smart", drinks: 5, size: 260, name: "", items: [], own: [], saved: [] };
+let canSave = true, older = false;
+try { const old = JSON.parse(localStorage.getItem(KEY)); older = !!old && !old.drinks; if (old && Array.isArray(old.items)) state = { ...state, ...old, v: 2, machine: old.v ? old.machine : "smart", first: false }; else state.first = true; }
 catch { state.first = true; }
 function remember() { try { const { first, ...keep } = state; localStorage.setItem(KEY, JSON.stringify(keep)); canSave = true; } catch { canSave = false; } }
 if (!Object.hasOwn(MACHINES, state.machine)) state.machine = "smart";
+if (!DRINKS.some(([s]) => s === state.size)) state.size = 260;
 for (const k of ["own", "saved"]) if (!Array.isArray(state[k])) state[k] = [];
 
 let uid = 0;
@@ -1081,12 +1115,12 @@ function pack() {
     if (p && p.s === i.s && p.v === i.v && (p.al || 0) === (i.al || 0)) return i.u === (i.g ? "g" : "ml") ? [i.n, a] : [i.n, a, i.u];
     return [i.n, a, i.u, i.s, i.v, i.al || 0, i.er || 0, i.c || "", i.g ? 1 : 0];
   });
-  const bytes = new TextEncoder().encode(JSON.stringify([1, state.machine, state.name, rows]));
+  const bytes = new TextEncoder().encode(JSON.stringify([1, state.machine, state.name, rows, state.drinks, state.size]));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function unpack(code) {                       /* never trust a link: check and trim everything */
   const raw = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
-  const [ver, machine, name, rows] = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
+  const [ver, machine, name, rows, drinks, size] = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
   if (ver !== 1 || !Array.isArray(rows)) throw new Error("not a recipe");
   const items = rows.slice(0, 40).map(r => {
     const n = String(r[0]).slice(0, 60), amt = cap(r[1], 0, 20000);
@@ -1095,7 +1129,7 @@ function unpack(code) {                       /* never trust a link: check and t
     const g = !!r[8], u = Object.hasOwn(UNITS, r[2]) && !UNITS[r[2]].g === !g ? r[2] : g ? "g" : "ml";
     return { ...(base || { P: 1, cat: "Mine" }), n, amt, u, s: cap(r[3], 0, 200), v: cap(r[4], 0, 100), al: cap(r[5], 0, 200), er: cap(r[6], 0, 200), c: /^#[0-9a-f]{6}$/i.test(r[7]) ? r[7] : undefined, g: g ? 1 : undefined };
   }).filter(Boolean);
-  return { machine: Object.hasOwn(MACHINES, machine) ? machine : "smart", name: String(name || "").slice(0, 60), items };
+  return { machine: Object.hasOwn(MACHINES, machine) ? machine : "smart", name: String(name || "").slice(0, 60), items, drinks: Number.isInteger(drinks) && drinks > 0 && drinks <= 60 ? drinks : 0, size: DRINKS.some(([s]) => s === size) ? size : 260 };
 }
 const shareLink = () => location.href.split("#")[0] + "#r=" + pack();
 
@@ -1107,9 +1141,55 @@ function toast(text, undo) {
   if (undo) t.append(el("button", { type: "button", onclick() { clearTimeout(toastTimer); undo(); away(); } }, "Undo"));
   t.classList.add("up"); toastTimer = setTimeout(away, undo ? 7000 : 3200);
 }
-const snap = () => { const was = { items: state.items.map(i => ({ ...i })), name: state.name, machine: state.machine }; return () => { Object.assign(state, was); render(true); }; };
-function change(items, said, name) {
-  const back = snap(); state.items = tagged(items); if (name !== undefined) state.name = name; render(true); if (said) toast(said, back);
+const snap = () => { const was = { items: state.items.map(i => ({ ...i })), name: state.name, machine: state.machine, drinks: state.drinks, size: state.size }; return () => { Object.assign(state, was); render(true); }; };
+function change(items, said, name, drinks) {
+  const back = snap(), was = filled(); state.items = tagged(items); if (name !== undefined) state.name = name;
+  if (drinks) state.drinks = drinks; else recount(was);
+  render(true); if (said) toast(said, back);
+}
+
+/* ---------- how many drinks ----------
+   state.drinks is what you're aiming for. While you're still adding things it stays put, so there can be room left over;
+   once the tank holds roughly that much, it follows whatever you do to the amounts. */
+const volNow = () => measure(state.items).vol;
+const filled = () => volNow() >= state.drinks * state.size * .85;
+const span = () => { const mc = MACHINES[state.machine]; return { lo: Math.ceil(mc.min / state.size), hi: Math.max(1, Math.floor(mc.max / state.size)) }; };
+const countIn = vol => {                       /* a full tank counts as the most it can hold, not one more small one */
+  const n = Math.max(1, Math.round(vol / state.size));
+  return vol <= MACHINES[state.machine].max * 1.002 ? Math.min(n, span().hi) : n;
+};
+function recount(wasFilled) {
+  const vol = volNow(); if (!vol) return;
+  if (wasFilled || vol / state.size > state.drinks + .75) state.drinks = countIn(vol);
+}
+function setDrinks(want, size = state.size) {
+  const was = filled(), before = state.drinks * state.size, mc = MACHINES[state.machine];
+  state.size = size;
+  const { lo, hi } = span(), n = Math.round(cap(want, lo, hi));
+  if (want < lo) toast(`This machine needs at least ${ml(mc.min)}, so ${lo} is the fewest`);
+  else if (want > hi) toast(`${hi} is the most it holds at ${ml(size)} each`);
+  if (n !== want && n * size === before) return render();
+  if (volNow()) state.items = was ? scaled(state.items, n * size) : scaleBy(state.items, n * size / before);
+  state.drinks = n; render(true);
+}
+function setSize(size) {                      /* same number of drinks in a different glass, as far as the machine allows */
+  const mc = MACHINES[state.machine], hi = Math.max(1, Math.floor(mc.max / size)), lo = Math.ceil(mc.min / size), n = Math.min(hi, Math.max(lo, state.drinks)), had = state.drinks;
+  setDrinks(n, size); if (n !== had) toast(n < had ? `${n} is the most it holds at ${ml(size)} each` : `${n} is the fewest it can make at ${ml(size)} each`);
+}
+/* a sensible first amount: enough for this many drinks, or whatever room is left */
+function firstAmount(i) {
+  const usual = i.a ?? (i.g ? 50 : i.v >= 15 || i.s >= 30 ? 125 : "fill"), all = state.drinks * state.size, room = all - volNow();
+  if (usual === "fill") return tidy(room >= 60 ? room : all * .15, false);
+  return tidy(i.v >= 15 && i.cat !== "Wine and fortified wine" ? usual * state.drinks / 5 : usual * all / 1300, i.g);   /* a shot is a shot, whatever the glass */
+}
+function paintServe(a) {
+  const { lo, hi } = span(), n = state.drinks, need = n * state.size, vol = a.m.vol;
+  if (document.activeElement !== $("drinks")) $("drinks").value = n;
+  $("drinkSize").value = state.size;
+  const note = $("serveNote"), edge = n === lo && lo > 1 ? ` ${lo} is the fewest this machine can make.` : n === hi ? ` ${hi} is the most it holds.` : "";
+  if (!vol) note.replaceChildren(tie(`That’s ${ml(need)}. Whatever you add will be measured to suit.`));
+  else if (vol < need * .85) note.replaceChildren(tie(`${n === 1 ? "1 drink needs" : `${n} drinks need`} ${ml(need)}, so there’s room for ${ml(need - vol)} more. `), ["liquid", "solid"].includes(a.state) ? "" : el("button", { type: "button", className: "link", onclick() { change(scaled(state.items, need), `Scaled up to ${n} drink${n === 1 ? "" : "s"}`, undefined, n); } }, "Scale it up"));
+  else note.replaceChildren(tie(`${ml(vol)} in all` + (Math.abs(vol / n - state.size) > state.size * .03 ? `, about ${ml(round5(vol / n))} each.` : ".") + edge));
 }
 
 /* ---------- the vessel ---------- */
@@ -1152,6 +1232,7 @@ function paintVessel(a, mc) {
   }
   $("pSugar").textContent = `${num(a.m.sweet)} g`; $("pSugarWhat").textContent = a.m.sweet > a.m.real + .3 ? "counted as sugar" : "sugar per 100 ml";
   $("pAlcohol").textContent = `${num(a.m.abv)}%`; $("pVol").textContent = ml(a.m.vol);
+  $("pVolWhat").textContent = a.m.vol && filled() ? `makes ${state.drinks} drink${state.drinks === 1 ? "" : "s"}` : "in the tank";
   placeMarks();
   tank.set({ lvl: a.m.vol / mc.max, p: a.p, c });
 }
@@ -1187,11 +1268,12 @@ const traits = i => {
 };
 const stepFor = i => { const u = UNITS[i.u]; if (u.x === 1) { const a = i.amt; return i.g ? (a < 20 ? 1 : a < 60 ? 5 : 10) : a < 60 ? 5 : a < 250 ? 10 : a < 1000 ? 50 : 100; } return u.x >= 200 ? .25 : u.x >= 25 ? .5 : 1; };
 const shown = i => +(i.amt / UNITS[i.u].x).toFixed(2);
-function setAmt(i, base) { i.amt = cap(base, 0, 20000); render(); }
+function setAmt(i, base, was = filled()) { i.amt = cap(base, 0, 20000); delete i.x; recount(was); render(); }
 
 function rowFor(i) {
   const id = i.id, get = () => state.items.find(x => x.id === id);
-  const amount = el("input", { type: "number", inputMode: "decimal", min: 0, step: "any", oninput() { const it = get(); setAmt(it, parseFloat(this.value || 0) * UNITS[it.u].x); }, onfocus() { this.select(); }, onblur() { const it = get(); if (it) this.value = shown(it); } });
+  let wasFull = false;
+  const amount = el("input", { type: "number", inputMode: "decimal", min: 0, step: "any", oninput() { const it = get(); setAmt(it, parseFloat(this.value || 0) * UNITS[it.u].x, wasFull); }, onfocus() { wasFull = filled(); this.select(); }, onblur() { const it = get(); if (it) this.value = shown(it); } });
   const unit = el("select", { onchange() { get().u = this.value; render(); } }, Object.entries(UNITS).filter(([, u]) => !u.g === !i.g).map(([k, u]) => el("option", { value: k }, u.t)));
   const bump = dir => { const it = get(), u = UNITS[it.u].x, s = stepFor(it), v = it.amt / u; setAmt(it, Math.max(0, (dir > 0 ? Math.floor(v / s + 1.0001) : Math.ceil(v / s - 1.0001)) * s) * u); };
   const less = el("button", { type: "button", onclick: () => bump(-1) }, icon("minus")), more = el("button", { type: "button", onclick: () => bump(1) }, icon("plus"));
@@ -1206,7 +1288,7 @@ function rowFor(i) {
   if (!i.g) parts.push(part("Alcohol", "v", "%"));
   const reset = el("button", { type: "button", className: "link", onclick() { const it = get(), p = PANTRY[it.n]; Object.assign(it, { s: p.s, v: p.v, al: p.al }); render(); } }, "Back to average");
   const match = el("div", { className: "match", hidden: true }, el("p", {}, i.cat === "Mine" ? "Changes here only affect this recipe." : "These are averages. Change them to match the label on yours."), parts.map(p => p.wrap), reset);
-  const bin = el("button", { type: "button", className: "bin", onclick() { const it = get(); change(state.items.filter(x => x.id !== id), `Removed ${plain(it)}`); } }, icon("x"));
+  const bin = el("button", { type: "button", className: "bin", onclick() { const it = get(); change(state.items.filter(x => x.id !== id), `Removed ${plain(it)}`, undefined, state.drinks); } }, icon("x"));
   const li = el("li", { className: "row" }, el("span", { className: "chip" }), who, bin, vals, el("div", { className: "amt" }, less, amount, unit, more), match);
   return { li, update(it) {
     who.textContent = it.n; vals.textContent = traits(it);
@@ -1267,10 +1349,10 @@ function paintNumbers(a, mc) {
   $("sugarNote").textContent = tie(!drink ? "The shaded part is the range that slushes well." : swap ? `That’s ${helpers.join(" and ")} per 100 ml, counted by how well each one stops ice forming.`
     : s.hi == null ? "There’s too much alcohol to leave room for the 5 g of sugar Ninja asks for." : `Shaded: what works with ${m.abv >= .1 ? `this much alcohol` : "no alcohol"}, ${num(s.lo)} to ${num(s.hi)} g. The dashed line is Ninja’s 5 g minimum.`);
   $("alcoholNote").textContent = !drink ? `This machine takes up to ${mc.abv}%.` : b.hi == null ? "There’s too much sugar in the mix to add alcohol." : `With this much sugar it slushes well up to about ${num(b.hi)}%. The machine’s limit is ${mc.abv}%.`;
-  const glass = m.vol ? 250 / m.vol : 0;
+  const glass = !m.vol ? 0 : (filled() ? m.vol / state.drinks : state.size) / m.vol;
   const lines = drink ? [
     `Starts to freeze at about ${m.d < .05 ? "0" : "−" + num(m.d)} °C.`,
-    `Makes about ${num(m.vol / 250, 0)} glasses of 250 ml. Each has ${num(m.sugar * glass, 0)} g of sugar` + (m.allulose ? `, ${num(m.allulose * glass, 0)} g of allulose` : "") + (m.abv >= .05 ? ` and ${num(m.eth * glass / 10)} units of alcohol.` : " and no alcohol.")
+    `Each drink has ${num(m.sugar * glass, 0)} g of sugar` + (m.allulose ? `, ${num(m.allulose * glass, 0)} g of allulose` : "") + (m.abv >= .05 ? ` and ${num(m.eth * glass / 10)} units of alcohol.` : " and no alcohol.")
   ] : [];
   $("facts").replaceChildren(...lines.map(t => el("p", {}, t)));
 }
@@ -1284,16 +1366,16 @@ function recipeRow(name, items, open, drop) {
 const toTop = () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 function paintLists() {
   $("mine").hidden = !state.saved.length;
-  $("savedList").replaceChildren(...state.saved.map(r => recipeRow(r.name, r.items, () => { change(r.items.map(i => ({ ...i, id: 0 })), `Opened ${r.name}`, r.name); toTop(); },
+  $("savedList").replaceChildren(...state.saved.map(r => recipeRow(r.name, r.items, () => { change(r.items.map(i => ({ ...i, id: 0 })), `Opened ${r.name}`, r.name, countIn(measure(r.items).vol)); toTop(); },
     () => { const was = state.saved; state.saved = was.filter(x => x !== r); remember(); paintLists(); toast(`Deleted ${r.name}`, () => { state.saved = was; remember(); paintLists(); }); })));
 }
-$("ideaList").replaceChildren(...IDEAS.map(([name, parts]) => recipeRow(name, fromIdea(parts), () => { change(fromIdea(parts), `Opened ${name}`, name); toTop(); })));
+$("ideaList").replaceChildren(...IDEAS.map(([name, parts]) => recipeRow(name, fromIdea(parts), () => { change(scaled(fromIdea(parts), state.drinks * state.size), `Opened ${name}`, name, state.drinks); toTop(); })));
 
 /* ---------- draw everything ---------- */
 function render(fresh) {
-  const mc = MACHINES[state.machine], a = advise(state.items, mc);
+  const mc = MACHINES[state.machine], a = advise(state.items, mc, state);
   if (fresh) for (const [, r] of made) r.li.classList.remove("new");
-  paintRows(); paintVessel(a, mc); paintAdvice(a); paintNumbers(a, mc);
+  paintRows(); paintServe(a); paintVessel(a, mc); paintAdvice(a); paintNumbers(a, mc);
   $("machine").value = state.machine; fitMachine();
   if (document.activeElement !== $("name")) $("name").value = state.name;
   $("barCup").style.setProperty("--c", a.m.vol ? slushColour(state.items) : "transparent");
@@ -1310,7 +1392,7 @@ const picker = $("picker"), maker = $("maker");
 const fold = s => s.normalize("NFD").replace(/[\u0300-\u036f’']/g, "").toLowerCase();
 function addItem(base) {
   const back = snap(), it = tagged([{ ...base, id: 0 }])[0];
-  state.items.push(it); picker.close(); maker.close(); render(true);
+  state.items.push(it); recount(false); picker.close(); maker.close(); render(true);
   const r = made.get(it.id); r.li.classList.add("new");
   if (matchMedia("(pointer: fine)").matches) r.focus();
   r.li.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -1320,13 +1402,13 @@ function shelf(title, list, own) {
   return el("section", { className: "shelf", "data-shelf": title }, el("h3", {}, title, el("span", {}, "sugar"), el("span", {}, "alcohol")),
     list.map(i => {
       const sweet = i.al || i.er || i.s || 0;
-      const go = el("button", { type: "button", className: "item", onclick: () => addItem(own ? own(i) : pick(i.n)) },
+      const go = el("button", { type: "button", className: "item", onclick: () => addItem(own ? own(i) : pick(i.n, firstAmount(i))) },
         el("span", { className: "dot", style: { "--c": i.c || (i.m >= .5 ? "#fffaf0" : css(mixTo(CLEAR, [255, 255, 255], .5))) } }), el("span", {}, i.n),
         el("em", { className: i.s ? "" : "nil" }, `${num(i.s || 0)} g`), el("em", { className: i.v ? "" : "nil" }, `${num(i.v || 0)}%`));
       return own ? el("div", { className: "own" }, go, el("button", { type: "button", className: "edit", "aria-label": `Edit ${i.n}`, onclick: () => openMaker(i) }, icon("pen"))) : go;
     }));
 }
-const ownItem = i => { const { key, a, ...rest } = i; return { ...rest, P: 1, cat: "Mine", amt: a || (i.g ? 50 : 250), u: i.g ? "g" : "ml" }; };
+const ownItem = i => { const { key, a, ...rest } = i; return { ...rest, P: 1, cat: "Mine", amt: firstAmount(rest), u: i.g ? "g" : "ml" }; };
 function paintShelves() {
   const words = fold($("find").value).split(/\s+/).filter(Boolean), hit = i => { const t = fold(`${i.n} ${i.x || ""} ${i.cat || ""}`); return words.every(w => t.includes(w)); };
   const out = [], mine = state.own.filter(hit);
@@ -1387,9 +1469,16 @@ for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.c
 for (const d of [picker, maker]) d.addEventListener("click", e => { if (e.target === d) d.close(); });
 $("find").oninput = paintShelves;
 $("find").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const first = $("shelves").querySelector(".item"); if (first && $("find").value.trim()) first.click(); } };
-$("clear").onclick = () => change([], "Cleared the mix", "");
+$("clear").onclick = () => change([], "Cleared the mix", "", state.drinks);
+$("drinkSize").append(...DRINKS.map(([s, t]) => el("option", { value: s }, `${t}, ${ml(s)}`)));
+$("drinkSize").onchange = e => setSize(+e.target.value);
+$("fewer").onclick = () => setDrinks(state.drinks - 1);
+$("another").onclick = () => setDrinks(state.drinks + 1);
+$("drinks").onfocus = e => e.target.select();
+$("drinks").onchange = e => { const n = parseInt(e.target.value, 10); if (n > 0) setDrinks(n); e.target.value = state.drinks; };
+$("drinks").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
 $("barGo").onclick = toTop;
-const resize = v => { if (!state.items.length) return toast("Add something to the mix first"); if (v >= 100) change(scaled(state.items, cap(v, 100, 20000)), `Scaled to ${ml(v)}`); };
+const resize = v => { if (!state.items.length) return toast("Add something to the mix first"); if (v >= 100) change(scaled(state.items, cap(v, 100, 20000)), `Scaled to ${ml(v)}`, undefined, countIn(v)); };
 $("one").onclick = () => resize(1000); $("oneHalf").onclick = () => resize(1500); $("full").onclick = () => resize(MACHINES[state.machine].max);
 $("sizeForm").onsubmit = e => { e.preventDefault(); const v = +$("size").value; if (v) { resize(v); $("size").value = ""; } };
 $("name").oninput = e => { state.name = e.target.value; remember(); };
@@ -1412,8 +1501,8 @@ $("share").onclick = async () => {
 };
 $("copy").onclick = async () => {
   if (!state.items.length) return toast("Add something to the mix first");
-  const a = advise(state.items, MACHINES[state.machine]);
-  const text = [`${state.name || "Slushie"} (${ml(a.m.vol)})`, ...state.items.map(i => `${num(i.amt / UNITS[i.u].x, 2)} ${UNITS[i.u].t} ${i.n}`), "", (a.state === "right" ? a.lead.join("") + " " : "") + `${figures(a.m)}.`].join("\n");
+  const a = advise(state.items, MACHINES[state.machine], state);
+  const text = [`${state.name || "Slushie"} (${filled() ? `${state.drinks} drink${state.drinks === 1 ? "" : "s"}, ` : ""}${ml(a.m.vol)})`, ...state.items.map(i => `${num(i.amt / UNITS[i.u].x, 2)} ${UNITS[i.u].t} ${i.n}`), "", (a.state === "right" ? a.lead.join("") + " " : "") + `${figures(a.m)}.`].join("\n");
   if (!await copy(text, "Recipe copied")) showLink(text.replace(/\n+/g, ", "));
 };
 const watch = new IntersectionObserver(([e]) => $("bar").classList.toggle("up", !e.isIntersecting), { rootMargin: "-90px 0px 0px 0px" });
@@ -1422,12 +1511,14 @@ watch.observe($("vessel"));
 /* ---------- start ---------- */
 function openShared() {
   const hit = location.hash.match(/^#r=([\w-]+)$/); if (!hit) return false;
-  try { const r = unpack(hit[1]), back = state.items.length ? snap() : null; Object.assign(state, r, { items: tagged(r.items), machine: state.first ? r.machine : state.machine }); render(true); toast(`Opened ${r.name || "a shared recipe"}`, back); }
+  try { const r = unpack(hit[1]), back = state.items.length ? snap() : null; Object.assign(state, r, { items: tagged(r.items), machine: state.first ? r.machine : state.machine }); state.drinks = r.drinks || countIn(volNow()); render(true); toast(`Opened ${r.name || "a shared recipe"}`, back); }
   catch { toast("That link doesn’t hold a recipe"); return false; }
   history.replaceState(null, "", location.href.split("#")[0]); return true;
 }
 addEventListener("hashchange", openShared);
 state.items = tagged(state.items);
+if (!(state.drinks >= 1 && state.drinks <= 60)) state.drinks = 5;
+if (older) recount(true);                       /* saved before drinks were counted */
 paintLists();
 if (!openShared()) { if (state.first) { state.items = tagged(fromIdea(IDEAS[0][1])); state.name = IDEAS[0][0]; } render(true); }
 if (document.fonts) document.fonts.ready.then(() => { fitMachine(); placeMarks(); });
